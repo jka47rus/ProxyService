@@ -22,6 +22,10 @@ class ProxyEntity(Base):
     # Счётчик неудачных попыток подряд (по умолчанию 0)
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
+    # Пропускает ли прокси голый TCP до дата-центра Telegram (нужно MTProto-клиентам,
+    # в отличие от is_active - тот проверяется через обычный HTTPS до telegram.org)
+    is_mtproto_ok: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
     # Аналог toString() в Java для удобного логирования
     def __repr__(self) -> str:
         return f"<ProxyEntity(id={self.id}, url={self.proxy_url}, fails={self.failed_attempts})>"

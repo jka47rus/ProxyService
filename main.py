@@ -39,9 +39,7 @@ class ProxySchedulerTasks:
 
         proxies = await ProxyRepository.get_all_proxies()
         if not proxies:
-            logging.info("База данных прокси пуста. Проверка не требуется.")
-            await EmailService.send_alarm_email(0)
-            return
+            logging.info("База данных прокси пуста.")
 
         # 2. Создаем очередь в памяти и список для накопления результатов
         queue = asyncio.Queue()
@@ -81,13 +79,17 @@ class ProxySchedulerTasks:
         async def db_proxy_worker(proxy):
             async with semaphore:
                 is_working = await ProxyService.check_proxy(proxy.proxy_url)
+                # MTProto проверяем только если базовая HTTPS-проверка вообще прошла -
+                # нет смысла гонять TCP-коннект до мёртвого прокси
+                is_mtproto_ok = await ProxyService.check_mtproto(proxy.proxy_url) if is_working else False
 
                 # Формируем словарь с новыми данными для этого прокси
                 updated_data = {
                     "proxy_url": proxy.proxy_url,
                     "is_working": is_working,
                     "failed_attempts": proxy.failed_attempts,
-                    "is_active": proxy.is_active
+                    "is_active": proxy.is_active,
+                    "is_mtproto_ok": is_mtproto_ok
                 }
                 # Кидаем в очередь в памяти
                 queue.put_nowait(updated_data)

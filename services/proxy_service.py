@@ -2,12 +2,37 @@ import asyncio
 import logging
 import aiohttp
 from aiohttp_socks import ProxyConnector
+from python_socks.async_.asyncio import Proxy
 from os import path, remove
 from glob import glob
 from config.config import Config
 from repositories.proxy_repository import ProxyRepository
 
+# Реальный IP дата-центра Telegram - именно к таким адресам подключаются MTProto-клиенты
+# (Telethon и т.п.), в отличие от обычного HTTPS до telegram.org.
+TELEGRAM_DC_HOST = "149.154.167.51"
+TELEGRAM_DC_PORT = 443
+
 class ProxyService:
+
+    @staticmethod
+    async def check_mtproto(proxy_url: str, timeout: int = 10) -> bool:
+        """Проверяет, пропускает ли прокси голый TCP до дата-центра Telegram.
+        Обычная HTTPS-проверка (check_proxy) этого не гарантирует - многие прокси
+        режут именно IP Telegram, оставаясь при этом рабочими для обычных сайтов."""
+        sock = None
+        try:
+            proxy = Proxy.from_url(proxy_url)
+            sock = await asyncio.wait_for(
+                proxy.connect(dest_host=TELEGRAM_DC_HOST, dest_port=TELEGRAM_DC_PORT),
+                timeout=timeout,
+            )
+            return True
+        except Exception:
+            return False
+        finally:
+            if sock is not None:
+                sock.close()
 
     @staticmethod
     async def check_proxy(proxy_url: str) -> bool:

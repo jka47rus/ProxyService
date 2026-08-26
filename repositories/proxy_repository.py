@@ -27,7 +27,8 @@ class ProxyRepository:
                             proxy_url=url,
                             last_checked=datetime.now(timezone.utc),
                             is_active=True,
-                            failed_attempts=0
+                            failed_attempts=0,
+                            is_mtproto_ok=False
                         )
 
                         # Добавляем правило ON CONFLICT (UPSERT)
@@ -78,7 +79,8 @@ class ProxyRepository:
                             proxy_url=item["proxy_url"],
                             last_checked=datetime.now(timezone.utc),
                             is_active=item["is_active"],
-                            failed_attempts=item["failed_attempts"]
+                            failed_attempts=item["failed_attempts"],
+                            is_mtproto_ok=item.get("is_mtproto_ok", False)
                         )
 
                         # Подгружаем объект в контекст транзакции
@@ -88,6 +90,7 @@ class ProxyRepository:
                             # Если прокси ответил — обнуляем ошибки и включаем его
                             db_proxy.failed_attempts = 0
                             db_proxy.is_active = True
+                            db_proxy.is_mtproto_ok = item.get("is_mtproto_ok", False)
                         else:
                             # Если не ответил — инкрементируем переданный счетчик
                             db_proxy.failed_attempts += 1
