@@ -3,7 +3,7 @@ name: Deploy Proxy Service
 on:
   push:
     branches:
-      - main # Или master, если основная ветка называется так
+      - master
 
 jobs:
   deploy:
