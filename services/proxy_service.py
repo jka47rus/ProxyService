@@ -34,48 +34,48 @@ class ProxyService:
             if sock is not None:
                 sock.close()
 
-    # @staticmethod
-    # async def check_proxy(proxy_url: str) -> bool:
-    #     """Универсально проверяет доступность Telegram API через HTTP или SOCKS5."""
-    #     try:
-    #         timeout = aiohttp.ClientTimeout(total=Config.TIME_OF_CHECKING_PROXY_SECONDS)
-    #         headers = {
-    #             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    #         }
-    #         # Если это SOCKS5, используем коннектор ProxyConnector
-    #         if proxy_url.startswith("socks5://"):
-    #             connector = ProxyConnector.from_url(proxy_url)
-    #             async with aiohttp.ClientSession(connector=connector, timeout=timeout, headers=headers) as session:
-    #                 async with session.get("https://telegram.org", allow_redirects=False) as resp:
-    #                     return resp.status in [200, 404]
-    #
-    #         # If это обычный HTTP/HTTPS прокси, передаем его напрямую в аргумент proxy
-    #         else:
-    #             async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-    #                 async with session.get("https://telegram.org", proxy=proxy_url, allow_redirects=False) as resp:
-    #                     return resp.status in [200, 404]
-    #     except Exception:
-    #         return False
-
     @staticmethod
     async def check_proxy(proxy_url: str) -> bool:
-        """Проверяет доступность именно Telegram Bot API через HTTP или SOCKS5."""
-        # Собираем URL безопасно через конкатенацию
-        test_url = "https://" + f"api.telegram.org/bot{Config.BOT_TOKEN}/getMe"
+        """Универсально проверяет доступность Telegram API через HTTP или SOCKS5."""
         try:
-            timeout = aiohttp.ClientTimeout(Config.TIME_OF_CHECKING_PROXY_SECONDS)
+            timeout = aiohttp.ClientTimeout(total=Config.TIME_OF_CHECKING_PROXY_SECONDS)
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+            # Если это SOCKS5, используем коннектор ProxyConnector
             if proxy_url.startswith("socks5://"):
-                # rdns=True заставляет прокси самого резолвить DNS (аналог socks5h:// в curl)
-                connector = ProxyConnector.from_url(proxy_url, rdns=True)
-                async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-                    async with session.get(test_url) as resp:
-                        return resp.status == 200
+                connector = ProxyConnector.from_url(proxy_url)
+                async with aiohttp.ClientSession(connector=connector, timeout=timeout, headers=headers) as session:
+                    async with session.get("https://telegram.org", allow_redirects=False) as resp:
+                        return resp.status in [200, 404]
+
+            # If это обычный HTTP/HTTPS прокси, передаем его напрямую в аргумент proxy
             else:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
-                    async with session.get(test_url, proxy=proxy_url) as resp:
-                        return resp.status == 200
+                async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+                    async with session.get("https://telegram.org", proxy=proxy_url, allow_redirects=False) as resp:
+                        return resp.status in [200, 404]
         except Exception:
             return False
+
+    # @staticmethod
+    # async def check_proxy(proxy_url: str) -> bool:
+    #     """Проверяет доступность именно Telegram Bot API через HTTP или SOCKS5."""
+    #     # Собираем URL безопасно через конкатенацию
+    #     test_url = "https://" + f"api.telegram.org/bot{Config.BOT_TOKEN}/getMe"
+    #     try:
+    #         timeout = aiohttp.ClientTimeout(Config.TIME_OF_CHECKING_PROXY_SECONDS)
+    #         if proxy_url.startswith("socks5://"):
+    #             # rdns=True заставляет прокси самого резолвить DNS (аналог socks5h:// в curl)
+    #             connector = ProxyConnector.from_url(proxy_url, rdns=True)
+    #             async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
+    #                 async with session.get(test_url) as resp:
+    #                     return resp.status == 200
+    #         else:
+    #             async with aiohttp.ClientSession(timeout=timeout) as session:
+    #                 async with session.get(test_url, proxy=proxy_url) as resp:
+    #                     return resp.status == 200
+    #     except Exception:
+    #         return False
 
     @classmethod
     async def download_proxies_from_web(cls) -> list[str]:
