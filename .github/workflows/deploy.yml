@@ -1,0 +1,22 @@
+name: Deploy Proxy Service
+
+on:
+  push:
+    branches:
+      - main # Или master, если основная ветка называется так
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Скачиваем свежий код
+        uses: actions/checkout@v5
+
+      - name: Подкладываем файл .env с секретами
+        run: cp ~/secrets/proxy-service.env .env
+
+      - name: Пересобираем и перезапускаем контейнер
+        run: |
+          docker compose up -d --build proxy
+          docker image prune -f

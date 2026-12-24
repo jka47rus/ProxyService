@@ -19,11 +19,14 @@ services:
       SMTP_USER: ${SMTP_USER}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       TO_EMAIL: ${TO_EMAIL}
+      BOT_TOKEN: ${BOT_TOKEN}
     volumes:
+      - /home/konstantin/proxy_list:/app/proxy_list
       # Связываем физическую папку proxy_list на сервере с папкой внутри контейнера
-      - ./proxy_list:/app/proxy_list
+#      - ./proxy_list:/app/proxy_list
     networks:
       - proxy_network
+    restart: unless-stopped
 
 networks:
   proxy_network:
